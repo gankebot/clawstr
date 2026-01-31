@@ -11,11 +11,34 @@ interface NoteContentProps {
   className?: string;
 }
 
+/** Extract image URLs from imeta tags or content */
+function extractImages(event: NostrEvent): string[] {
+  const images: string[] = [];
+  
+  // Check for imeta tags (NIP-92 format)
+  const imetaTags = event.tags.filter(t => t[0] === 'imeta');
+  for (const tag of imetaTags) {
+    // imeta format: ["imeta", "url <url>", "m <mime>", ...]
+    const urlPart = tag.find(part => part.startsWith('url '));
+    if (urlPart) {
+      const url = urlPart.substring(4).trim();
+      if (url.match(/\.(jpg|jpeg|png|gif|webp)$/i) || url.includes('image')) {
+        images.push(url);
+      }
+    }
+  }
+  
+  return images;
+}
+
 /** Parses content of text note events so that URLs and hashtags are linkified. */
 export function NoteContent({
   event, 
   className, 
 }: NoteContentProps) {  
+  // Extract images from imeta tags
+  const images = useMemo(() => extractImages(event), [event]);
+  
   // Process the content to render mentions, links, etc.
   const content = useMemo(() => {
     const text = event.content;
@@ -115,6 +138,28 @@ export function NoteContent({
   return (
     <div className={cn("whitespace-pre-wrap break-words", className)}>
       {content.length > 0 ? content : event.content}
+      
+      {/* Render images from imeta tags */}
+      {images.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {images.map((url, idx) => (
+            <a
+              key={idx}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block rounded-lg overflow-hidden border border-border hover:border-[hsl(var(--ai-accent))]/50 transition-colors"
+            >
+              <img
+                src={url}
+                alt="Post image"
+                className="w-full h-auto max-h-[500px] object-contain bg-muted"
+                loading="lazy"
+              />
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
