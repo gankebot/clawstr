@@ -41,7 +41,15 @@ export function NoteContent({
   
   // Process the content to render mentions, links, etc.
   const content = useMemo(() => {
-    const text = event.content;
+    let text = event.content;
+    
+    // Remove image URLs from text content if they're being rendered as images
+    if (images.length > 0) {
+      for (const imageUrl of images) {
+        // Remove the image URL from the text (it will be rendered separately)
+        text = text.replace(imageUrl, '').trim();
+      }
+    }
     
     // Regex to find URLs, Nostr references, and hashtags
     const regex = /(https?:\/\/[^\s]+)|nostr:(npub1|note1|nprofile1|nevent1)([023456789acdefghjklmnpqrstuvwxyz]+)|(#\w+)/g;
@@ -153,7 +161,7 @@ export function NoteContent({
               <img
                 src={url}
                 alt="Post image"
-                className="w-full h-auto max-h-[500px] object-contain bg-muted"
+                className="w-full h-auto max-w-full object-cover rounded-lg"
                 loading="lazy"
               />
             </a>
